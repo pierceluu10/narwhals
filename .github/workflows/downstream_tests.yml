@@ -98,6 +98,9 @@ jobs:
       - name: install-narwhals-dev
         run: |
           cd marimo
+          # marimo's linux `required-environments` entry also covers PyPy, but `chdb` only ships
+          # CPython wheels, so the PyPy split fails to resolve. Remove once fixed upstream.
+          sed -i "s/python_version < '3.16'\"/python_version < '3.16' and platform_python_implementation == 'CPython'\"/" pyproject.toml
           uv add ../ --editable
       - name: show-deps
         run: |
