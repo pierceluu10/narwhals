@@ -600,7 +600,9 @@ class DuckDBLazyFrame(
             view = temporary_view_name(_rel)
             unpivoted = _rel.query(view, query(view))
         assert unpivoted is not None  # noqa: S101
-        return self._with_native(unpivoted.select(*index_, variable_name, value_name))
+        return self._with_native(
+            unpivoted.select(*map(col, (*index_, variable_name, value_name)))
+        )
 
     @requires.backend_version((1, 3))
     def with_row_index(self, name: str, order_by: Sequence[str]) -> Self:

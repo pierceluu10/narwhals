@@ -13,6 +13,7 @@ from narwhals._spark_like.utils import (
     import_native_dtypes,
     import_window,
     narwhals_to_native_dtype,
+    quote_name,
     true_divide,
 )
 from narwhals._sql.expr import SQLExpr
@@ -155,6 +156,7 @@ class SparkLikeExpr(SQLExpr["SparkLikeLazyFrame", "Column"]):
     ) -> Iterator[Column]:
         F = self._F
         n = len(cols)
+        cols = tuple(F.col(quote_name(c)) if isinstance(c, str) else c for c in cols)
         descending = extend_bool(descending or False, n)
         nulls_last = extend_bool(nulls_last or False, n)
         mapping = {
@@ -170,7 +172,9 @@ class SparkLikeExpr(SQLExpr["SparkLikeLazyFrame", "Column"]):
 
     def partition_by(self, *cols: Column | str) -> WindowSpec:
         """Wraps `Window().partitionBy`, with default and `WindowInputs` handling."""
-        return self._Window.partitionBy(*cols or [self._F.lit(1)])
+        F = self._F
+        quoted = [F.col(quote_name(c)) if isinstance(c, str) else c for c in cols]
+        return self._Window.partitionBy(*quoted or [F.lit(1)])
 
     def __narwhals_namespace__(self) -> SparkLikeNamespace:  # pragma: no cover
         from narwhals._spark_like.namespace import SparkLikeNamespace
@@ -192,7 +196,7 @@ class SparkLikeExpr(SQLExpr["SparkLikeLazyFrame", "Column"]):
         context: _LimitedContext,
     ) -> Self:
         def func(df: SparkLikeLazyFrame) -> list[Column]:
-            return [df._F.col(col_name) for col_name in evaluate_column_names(df)]
+            return [df._col(name) for name in evaluate_column_names(df)]
 
         return cls(
             func,
@@ -206,7 +210,7 @@ class SparkLikeExpr(SQLExpr["SparkLikeLazyFrame", "Column"]):
     def from_column_indices(cls, *column_indices: int, context: _LimitedContext) -> Self:
         def func(df: SparkLikeLazyFrame) -> list[Column]:
             columns = df.columns
-            return [df._F.col(columns[i]) for i in column_indices]
+            return [df._col(columns[i]) for i in column_indices]
 
         return cls(
             func,

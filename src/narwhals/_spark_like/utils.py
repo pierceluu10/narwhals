@@ -301,6 +301,16 @@ def strptime_to_pyspark_format(format: str | None) -> str | None:
     return pyspark_format.replace("T", " ")
 
 
+def quote_name(name: str) -> str:
+    """Quote a column name so Spark-like engines read it as a single identifier.
+
+    Unquoted, `a.b` is read as struct-field (or table) access. A backtick inside
+    the name is escaped by doubling it.
+    """
+    escaped = name.replace("`", "``")
+    return f"`{escaped}`"
+
+
 def true_divide(F: ModuleType, left: Column, right: Column) -> Column:
     # PySpark before 3.5 doesn't have `try_divide`, SQLFrame doesn't have it.
     divide = getattr(F, "try_divide", operator.truediv)
